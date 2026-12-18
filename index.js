@@ -20,11 +20,27 @@ function isConstructorOrProto(obj, key) {
 	return (key === 'constructor' && typeof obj[key] === 'function') || key === '__proto__';
 }
 
+// Convert a dashed long-option name to camelCase: "foo-bar-baz" -> "fooBarBaz".
+function camelize(key) {
+	return key.replace(/-([a-z])/g, function (_, letter) {
+		return letter.toUpperCase();
+	});
+}
+
 module.exports = function (args, opts) {
+	// Defensively normalise the argv input: null/undefined becomes an empty
+	// list and any non-array value is wrapped, so a malformed caller cannot
+	// reach the regex matchers below and trigger an opaque crash.
+	if (args === null || args === undefined) { args = []; }
+	if (!Array.isArray(args)) { args = [args]; }
+	args = args.map(function (arg) {
+		return typeof arg === 'string' ? arg : String(arg);
+	});
 	if (!opts) { opts = {}; }
 
 	var flags = {
 		bools: {},
+		camelCase: !!opts.camelCase,
 		strings: {},
 		unknownFn: null,
 	};
@@ -128,7 +144,8 @@ module.exports = function (args, opts) {
 		var value = !flags.strings[key] && isNumber(val)
 			? Number(val)
 			: val;
-		setKey(argv, key.split('.'), value);
+		var outKey = flags.camelCase ? camelize(key) : key;
+		setKey(argv, outKey.split('.'), value);
 
 		(aliases[key] || []).forEach(function (x) {
 			setKey(argv, x.split('.'), value);

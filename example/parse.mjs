@@ -1,4 +1,4 @@
-import minimist from 'minimist';
+import parse from '../index.js';
 
-const argv = minimist(process.argv.slice(2));
+const argv = parse(process.argv.slice(2));
 console.log(argv);

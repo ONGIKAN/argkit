@@ -1,8 +1,14 @@
 {
-	"name": "minimist",
-	"version": "1.2.8",
-	"description": "parse argument options",
+	"name": "argkit",
+	"version": "1.2.8-ongikan.1",
+	"description": "Tiny argv parser — ONGIKAN variant of minimist (opt-in camelCase option + input hardening)",
 	"main": "index.js",
+	"variantOf": "minimistjs/minimist",
+	"upstream": {
+		"url": "https://github.com/minimistjs/minimist",
+		"version": "1.2.8",
+		"commit": "ecfdaea23e7931c0d529c52b743c711c3278a8ce"
+	},
 	"scripts": {
 		"prepack": "npmignore --auto --commentLines=auto",
 		"prepublishOnly": "safe-publish-latest",
@@ -20,9 +26,9 @@
 	},
 	"repository": {
 		"type": "git",
-		"url": "git://github.com/minimistjs/minimist.git"
+		"url": "https://github.com/ONGIKAN/argkit.git"
 	},
-	"homepage": "https://github.com/minimistjs/minimist",
+	"homepage": "https://github.com/ONGIKAN/argkit",
 	"keywords": [
 		"argv",
 		"getopt",

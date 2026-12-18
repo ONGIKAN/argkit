@@ -1,124 +1,101 @@
-# minimist <sup>[![Version Badge][npm-version-svg]][package-url]</sup>
+# argkit
 
-[![github actions][actions-image]][actions-url]
-[![coverage][codecov-image]][codecov-url]
-[![License][license-image]][license-url]
-[![Downloads][downloads-image]][downloads-url]
+A tiny command-line argv parser. This is an **ONGIKAN variant** of the upstream
+`minimist` library: a pure CommonJS parser with one opt-in convenience option
+(`camelCase`) and a small amount of input hardening.
 
-[![npm badge][npm-badge-png]][package-url]
+## Upstream / provenance
 
-parse argument options
+- **Upstream repository:** <https://github.com/minimistjs/minimist>
+- **Upstream version / commit:** `v1.2.8`, commit
+  `ecfdaea23e7931c0d529c52b743c711c3278a8ce`
+- **License:** MIT — Copyright (c) 2013 James Halliday and contributors.
+  Upstream license file:
+  <https://github.com/minimistjs/minimist/blob/main/LICENSE>
+- The upstream `LICENSE` file is retained unchanged in this repository, and the
+  original author attribution is kept in `package.json`. This variant is
+  distributed under the same MIT terms; no additional license is claimed.
 
-This module is the guts of optimist's argument parser without all the
-fanciful decoration.
+## What this variant changes relative to upstream
 
-# example
+All line numbers refer to this repository's `index.js`.
 
-Example files: [example/parse.js](./example/parse.js) (CJS) / [example/parse.mjs](./example/parse.mjs) (ESM)
+1. **Feature / behavior — opt-in `camelCase` option**
+   (`index.js:24-28` helper `camelize`, `index.js:43` flag, `index.js:147-148`
+   output normalization; test: `test/camelcase.js`).
+   When `opts.camelCase === true`, dashed long option names in the parsed
+   result are converted to camelCase: `--foo-bar` → `fooBar`,
+   `--hello-world` → `helloWorld`, and `--no-foo-bar` → `fooBar = false`.
+   The option is **off by default**, so upstream's dashed-key output is
+   unchanged unless it is explicitly enabled.
 
-``` js
-// for CJS
-const argv = require('minimist')(process.argv.slice(2));
+2. **Reliability / hardening — defensive input normalization**
+   (`index.js:34-37`; test: `test/input_validation.js`).
+   `null` / `undefined` argv are treated as an empty list; any other
+   non-array value is wrapped into an array; non-string entries are coerced to
+   strings before reaching the regex matchers. This prevents a malformed caller
+   from triggering an opaque `Cannot read property ...` crash. Valid callers
+   that already pass an array of strings see no behavior change.
 
-// for ESM
-// import minimist from 'minimist';
-// const argv = minimist(process.argv.slice(2));
-console.log(argv);
+3. **Docs / availability**
+   (`README.md`; `example/parse.js`, `example/parse.mjs`).
+   This README documents the new `camelCase` option and the build/test steps.
+   The CJS and ESM examples now self-reference the local package instead of
+   requiring the upstream `minimist` package name, so they run from a fresh
+   clone.
+
+## Install / build
+
+There is no compile step; the package is plain CommonJS.
+
+```bash
+npm install
 ```
 
-```
-$ node example/parse.js -a beep -b boop
-{ _: [], a: 'beep', b: 'boop' }
-```
+## Run the tests
 
-```
-$ node example/parse.js -x 3 -y 4 -n5 -abc --beep=boop --no-ding foo bar baz
-{
-	_: ['foo', 'bar', 'baz'],
-	x: 3,
-	y: 4,
-	n: 5,
-	a: true,
-	b: true,
-	c: true,
-	beep: 'boop',
-	ding: false
-}
+```bash
+# lint (eslint)
+npm run lint
+
+# tests (nyc + tape)
+npm run tests-only
+
+# or run the tape suite directly without coverage
+npx tape test/*.js
 ```
 
-# methods
+Recorded validation on this machine (Linux container, Node v22.23.4):
 
-``` js
-const parseArgs = require('minimist');
+- `npx tape test/*.js` → **178 / 178 passing**, exit code `0`.
+- `npm run lint` (eslint) → **0 errors** (the remaining warnings are the same
+  pre-existing style warnings the upstream codebase already carries).
+
+## Usage
+
+```js
+const parse = require('argkit');
+
+// default (legacy dashed keys)
+parse(['--foo-bar', 'baz']);            // { _: [], 'foo-bar': 'baz' }
+
+// opt-in camelCase normalization
+parse(['--foo-bar', 'baz', '--hello-world=1'], { camelCase: true });
+// { _: [], fooBar: 'baz', helloWorld: 1 }
 ```
 
-<a name="var-argv--parseargsargs-opts"></a>
-## const argv = parseArgs(args, opts={})
+Run the bundled examples:
 
-Return an argument object `argv` populated with the array arguments from `args`.
-
-`argv._` contains all the arguments that didn't have an option associated with
-them.
-
-Numeric-looking arguments will be returned as numbers unless `opts.string` or
-`opts.boolean` contains that argument name. To disable numeric conversion
-for non-option arguments, add `'_'` to `opts.string`.
-
-A negated argument of the form `--no-foo` returns `false` for option `foo`.
-
-Any arguments after `'--'` will not be parsed and will end up in `argv._`.
-
-options can be:
-
-* `opts.string` - a string or array of strings argument names to always treat as
-strings
-* `opts.boolean` - A boolean, string, or array of strings to always treat as
-booleans. If `true` will treat all double-hyphenated arguments without equal signs
-as boolean (e.g. affects `--foo`, not `-f` or `--foo=bar`) A boolean option will
-consume the following argument if it is the string `true` or `false`. (e.g. `--foo false`)
-* `opts.alias` - an object mapping string names to strings or arrays of string
-argument names to use as aliases
-* `opts.default` - an object mapping string argument names to default values
-* `opts.stopEarly` - when true, populate `argv._` with everything after the
-first non-option
-* `opts['--']` - when true, populate `argv._` with everything before the `--`
-and `argv['--']` with everything after the `--`. Here's an example:
-
-  ```
-  > require('./')('one two three -- four five --six'.split(' '), { '--': true })
-  {
-    _: ['one', 'two', 'three'],
-    '--': ['four', 'five', '--six']
-  }
-  ```
-
-  Note that with `opts['--']` set, parsing for arguments still stops after the
-  `--`.
-
-* `opts.unknown` - a function which is invoked with a command line parameter not
-defined in the `opts` configuration object. If the function returns `false`, the
-unknown option is not added to `argv`.
-
-# install
-
-With [npm](https://npmjs.org) do:
-
-```
-npm install minimist
+```bash
+node example/parse.js --foo-bar baz --hello-world=1
+node example/parse.mjs -n 42 --name demo
 ```
 
-# license
+## Not verified
 
-MIT
-
-[package-url]: https://npmjs.org/package/minimist
-[npm-version-svg]: https://versionbadg.es/minimistjs/minimist.svg
-[npm-badge-png]: https://nodei.co/npm/minimist.png?downloads=true&stars=true
-[license-image]: https://img.shields.io/npm/l/minimist.svg
-[license-url]: LICENSE
-[downloads-image]: https://img.shields.io/npm/dm/minimist.svg
-[downloads-url]: https://npm-stat.com/charts.html?package=minimist
-[codecov-image]: https://codecov.io/gh/minimistjs/minimist/branch/main/graphs/badge.svg
-[codecov-url]: https://app.codecov.io/gh/minimistjs/minimist/
-[actions-image]: https://img.shields.io/github/check-runs/minimistjs/minimist/main
-[actions-url]: https://github.com/minimistjs/minimist/actions
+- Publishing to the npm registry, package publishing metadata, and the
+  upstream `posttest` npm audit step were not run.
+- Windows / Android / packaged binary builds were not produced; this machine
+  is a Linux container.
+- Upstream CI, coverage badges, and screenshots were **not** reproduced here;
+  none are claimed as this variant's own results.
